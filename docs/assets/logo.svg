@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-labelledby="title desc">
+  <title id="title">rex-panels logo</title>
+  <desc id="desc">A command palette panel with a highlighted folder row, a file row, and a row marked plus and minus for git changes.</desc>
+  <rect x="28" y="60" width="456" height="392" rx="60" fill="#22303a" stroke="#4d6878" stroke-width="10"/>
+  <rect x="72" y="100" width="368" height="56" rx="18" fill="#34464f"/>
+  <rect x="96" y="114" width="9" height="28" rx="4" fill="#e3a35b"/>
+  <rect x="62" y="182" width="388" height="80" rx="22" fill="#e3a35b"/>
+  <path d="M92 204h22l8 9h34a6 6 0 0 1 6 6v25a6 6 0 0 1-6 6H92a6 6 0 0 1-6-6v-34a6 6 0 0 1 6-6z" fill="#22303a"/>
+  <rect x="182" y="212" width="176" height="20" rx="10" fill="#22303a"/>
+  <rect x="96" y="284" width="36" height="46" rx="7" fill="none" stroke="#a9bcc8" stroke-width="8"/>
+  <rect x="182" y="297" width="150" height="20" rx="10" fill="#a9bcc8"/>
+  <rect x="96" y="364" width="36" height="46" rx="7" fill="none" stroke="#a9bcc8" stroke-width="8"/>
+  <rect x="182" y="377" width="96" height="20" rx="10" fill="#a9bcc8"/>
+  <path d="M338 387h36M356 369v36" stroke="#4fbf7f" stroke-width="12" stroke-linecap="round"/>
+  <path d="M394 387h36" stroke="#e8675c" stroke-width="12" stroke-linecap="round"/>
+</svg>

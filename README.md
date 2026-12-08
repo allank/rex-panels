@@ -1,3 +1,5 @@
+<img src="docs/assets/logo.svg" width="112" alt="rex-panels logo: a command palette with a highlighted folder row, a file row and a row marked plus and minus">
+
 # rex-panels
 
 A file browser and a git changes list for [Rex](https://www.superlogical.com/rex/docs/what-is-rex), in Rex's command palette. Written in Rex's built-in Lua, so there's nothing to install beyond Rex.
