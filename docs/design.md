@@ -41,7 +41,7 @@ Hidden files show by default. Past 2,000 entries, the list ends with an "N more 
 - `session.new_split` requires `side` (`"after"` puts the new block right of or below the anchor).
 - Neither fish nor zsh sets `$EDITOR` for the owner, hence the `nvim`/`vim`/`vi` fallback.
 - `rex.ui.pick` returning `nil` (Escape) ends the browse. "N more not shown" shows the same folder again.
-- Owner-tested from `ctrl+s>f`: drill down and up, the file pick, Open in editor (nvim split), and Open with default app (opened `README.md` in Obsidian).
+- Owner-tested from `ctrl+s>f`: drill down and up, the file pick, Copy file name and Copy file path (pasted correctly), Open in editor (nvim split), and Open with default app (opened `README.md` in Obsidian).
 
 ## Changes: `rex_panels_changes`
 
