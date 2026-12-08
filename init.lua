@@ -8,20 +8,24 @@ local function percent_decode(s)
   return (s:gsub("%%(%x%x)", function(h) return string.char(tonumber(h, 16)) end))
 end
 
--- The focused pane's folder. Shells that send OSC 7 (fish) fill in `pwd`;
--- zsh and bash on macOS don't, so fall back to the foreground process's cwd,
--- then the terminal's own child (the shell).
+-- The focused pane's folder. `pwd` is the last folder any program reported
+-- (OSC 7). fish reports; zsh and bash on macOS don't. `pwd` goes stale when a
+-- non-reporting program runs in front of the one that reported (zsh started
+-- from fish), so trust it only when its owner is the foreground process, and
+-- otherwise use the foreground process's cwd, then the pane's shell's cwd.
 local function pane_folder(block_id)
   local r = rex.block.call(TERMINAL, "pwd", { block_id = block_id })
-  if r and r.pwd and r.pwd ~= "" then
-    local path = r.pwd:gsub("^file://[^/]*", "")
-    return percent_decode(path), "pwd"
-  end
   local p = rex.block.call(TERMINAL, "process", { block_id = block_id })
-  if p then
-    if p.foreground and p.foreground.cwd then return p.foreground.cwd, "foreground" end
-    if p.child and p.child.cwd then return p.child.cwd, "child" end
+  local fg = p and p.foreground
+  if r and r.pwd and r.pwd ~= "" then
+    local owner = r.owner
+    if not fg or (owner and owner.pid == fg.pid and owner.name == fg.name) then
+      local path = r.pwd:gsub("^file://[^/]*", "")
+      return percent_decode(path), "pwd"
+    end
   end
+  if fg and fg.cwd then return fg.cwd, "foreground" end
+  if p and p.child and p.child.cwd then return p.child.cwd, "child" end
   return nil
 end
 

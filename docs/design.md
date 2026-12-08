@@ -74,9 +74,13 @@ Tested in Rex panes, after `cd /usr/share`:
 | zsh (`-f` and `-l` with `~/.zshrc`) | `{}` (empty) | `/usr/share` |
 | bash (`--norc` and `-l`) | `{}` (empty) | `/usr/share` |
 
-macOS zsh and bash send OSC 7 only inside Apple Terminal, so in Rex `pwd` is empty for them. `rex_panels_files` therefore tries, in order:
+macOS zsh and bash send OSC 7 only inside Apple Terminal, so in Rex `pwd` is empty for them.
 
-1. `pwd`: strip `file://<host>`, percent-decode.
+`pwd` is the last folder *any* program in the pane reported, so it goes stale. Example: fish reports `/usr`, then `zsh` runs in front of it and `cd`s to `/usr/share`. `pwd` still says `/usr` (owner `fish`), while `process` → `foreground` is `zsh` in `/usr/share`.
+
+`rex_panels_files` therefore tries, in order:
+
+1. `pwd`, only when its `owner` (pid and name) is the foreground process: strip `file://<host>`, percent-decode.
 2. `process` → `foreground.cwd`: the folder of whatever runs in the pane (the shell at a prompt, or a program such as `vim`).
 3. `process` → `child.cwd`: the pane's shell.
 4. None of them: the palette shows "Can't tell this pane's folder".
@@ -87,4 +91,4 @@ No shell setup is needed. The fallback can differ from OSC 7 when a foreground p
 
 - `rex.ui.pick` has no `info` icon. Valid names: `document`, `folder`, `branch`, `terminal`, `code`, `server`, `database`, `package`, `globe`, `link`, `person`, `tag`, `clock`, `star`, `gear`, `plus`.
 - `rex config check PATH` loads any file and reports errors without touching the running config. Useful for testing.
-- Owner-tested from `ctrl+s>f` in a fish pane: title `rex-panels · /Users/allank/Dev/rex-panels`, `..` first, then folders, then files, with icons.
+- Owner-tested from `ctrl+s>f` in a fish pane: title `rex-panels · /Users/allank/Dev/rex-panels`, `..` first, then folders, then files, with icons. Also owner-tested: `zsh` started from fish, `cd` around, and the title follows.
