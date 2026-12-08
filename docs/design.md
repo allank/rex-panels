@@ -43,12 +43,48 @@ Hidden files show by default. Past 2,000 entries, the list ends with an "N more 
 
 | # | Milestone | Done when |
 |---|---|---|
-| M0 | Spike | One action shows the focused pane's folder in `rex.ui.pick`; the install layout is settled |
+| M0 ✅ | Spike | One action shows the focused pane's folder in `rex.ui.pick`; the install layout is settled |
 | M1 | Files | Drill down, go up, insert a path, open in editor, from a key |
 | M2 | Changes | List with status and counts; diff opens in a floating layer and closes with `q` |
 | M3 | Release | README install steps tested on a clean Rex config |
 
-## Open questions for M0
+## Install layout (settled in M0)
 
-- Does `require` in `init.lua` find `rex-panels/init.lua` inside a folder, or only `rex-panels.lua`? This decides the install layout.
-- Shells must report their working folder to the terminal (OSC 7) for `pwd` to work. fish does; check zsh and bash, and say what happens when `pwd` is empty.
+The repo is the module. `init.lua` sits at the repo root, and the repo is linked into the Rex config folder:
+
+```sh
+ln -s ~/Dev/rex-panels ~/.config/rex/rex-panels
+```
+
+```lua
+-- ~/.config/rex/init.lua
+require("rex-panels")
+rex.bind("ctrl+s>f", "rex_panels_files")
+```
+
+Rex sets `package.path` to `<config dir>/?.lua;<config dir>/?/init.lua`, so `require("rex-panels")` finds `rex-panels/init.lua` in a folder, through a symlink, and with a hyphen in the name. Submodules load as `require("rex-panels.lib.x")` → `rex-panels/lib/x.lua`. A single `rex-panels.lua` also works but isn't needed. Checked with `rex config check <path>` on probe configs, then live.
+
+## Working folder and shells (settled in M0)
+
+Tested in Rex panes, after `cd /usr/share`:
+
+| Shell | `pwd` method (OSC 7) | `process` → `foreground.cwd` |
+|---|---|---|
+| fish | `file://<host>/usr/share` | `/usr/share` |
+| zsh (`-f` and `-l` with `~/.zshrc`) | `{}` (empty) | `/usr/share` |
+| bash (`--norc` and `-l`) | `{}` (empty) | `/usr/share` |
+
+macOS zsh and bash send OSC 7 only inside Apple Terminal, so in Rex `pwd` is empty for them. `rex_panels_files` therefore tries, in order:
+
+1. `pwd`: strip `file://<host>`, percent-decode.
+2. `process` → `foreground.cwd`: the folder of whatever runs in the pane (the shell at a prompt, or a program such as `vim`).
+3. `process` → `child.cwd`: the pane's shell.
+4. None of them: the palette shows "Can't tell this pane's folder".
+
+No shell setup is needed. The fallback can differ from OSC 7 when a foreground program has changed its own folder, and over `ssh` it gives the local `ssh` process's folder (see Limits).
+
+## M0 notes
+
+- `rex.ui.pick` has no `info` icon. Valid names: `document`, `folder`, `branch`, `terminal`, `code`, `server`, `database`, `package`, `globe`, `link`, `person`, `tag`, `clock`, `star`, `gear`, `plus`.
+- `rex config check PATH` loads any file and reports errors without touching the running config. Useful for testing.
+- Owner-tested from `ctrl+s>f` in a fish pane: title `rex-panels · /Users/allank/Dev/rex-panels`, `..` first, then folders, then files, with icons.
