@@ -9,7 +9,7 @@ Rex has no file panel or changes panel. Its built-in Filesystem block is the bac
 | The focused pane's folder | `ctx.block_id` in a custom action, and the terminal's `pwd` method (returns a `file://host/path` URL) |
 | A native list with icons and type-to-filter | `rex.ui.pick` in the command palette (up to 2,000 items) |
 | Folder listings and git data | `rex.exec` |
-| Somewhere to show a diff | `rex.session.new_layer` (a floating panel) or `new_split` |
+| Somewhere to show a diff | `rex.session.new_split` (a split beside the pane) |
 | A key to open it | `rex.action` + `rex.bind` in `init.lua` |
 
 ## Approach
@@ -43,12 +43,31 @@ Hidden files show by default. Past 2,000 entries, the list ends with an "N more 
 - `rex.ui.pick` returning `nil` (Escape) ends the browse. "N more not shown" shows the same folder again.
 - Owner-tested from `ctrl+s>f`: drill down and up, the file pick, Copy file name and Copy file path (pasted correctly), Open in editor (nvim split), and Open with default app (opened `README.md` in Obsidian).
 
-## Changes: `rex_panels_changes`
+## Changes: `rex_panels_changes` (built in M2)
 
-1. Repo root: `git -C <dir> rev-parse --show-toplevel`. Outside a repo, say so and stop.
-2. `git status --porcelain=v1 -z -uall` for files and status; `git diff --numstat HEAD` for line counts. Untracked files count as all added.
-3. `rex.ui.pick` titled `Changes · 3 files · +18 −0`. Item title = file name, subtitle = folder, detail = `A +18`, `M +4 −2`, `D −10`.
-4. Choosing a file opens its diff in a floating layer: `git --no-pager diff --color=always HEAD -- <path> | less -R`, or `git diff --no-index /dev/null <path>` for untracked files. `q` closes it.
+1. Repo root: `git -C <dir> rev-parse --show-toplevel` from the pane's folder. Outside a repo, the palette says "Not in a git repository" and stops. With nothing changed, it says "No changes".
+2. Compare the working tree with a **base**: `HEAD`, or git's empty tree (`4b825dc…`) before the first commit.
+   - `git diff <base> --name-status -z -M`: status and path (old and new path for renames).
+   - `git diff <base> --numstat -z -M`: line counts (`-` for binary files).
+   - `git ls-files --others --exclude-standard -z`: untracked files. Their lines are counted in Lua, and a NUL byte in the first 8,000 bytes marks them binary.
+3. `rex.ui.pick` titled `Changes · 3 files · +18 −0`, rows sorted by path. Title = file name, subtitle = folder (`.` at the root), detail = `A +18`, `M +4 −2`, `D −10`, `R` for a pure rename, `M bin` for a binary file. Same 2,000-item cap and "N more not shown" row as Files.
+4. Choosing a file opens its diff **in a split to the right** (see below): `git --no-pager diff --color=always <args> | LESS= less -R`. `q` quits `less` and the split closes.
+   - Tracked: `<base> -- <path>`. Renamed: `-M <base> -- <old> <new>`. Untracked: `--no-index -- /dev/null <path>`.
+   - `LESS=` is cleared so a user's `LESS=-F` can't close a short diff at once.
+
+### Decisions (M2)
+
+- **Diff against `HEAD`, staged and unstaged together.** One row per file, one diff per file, counts that match what a commit of everything would show. No separate staged/unstaged rows: this is a "what changed?" view, not a staging tool.
+- **Renames:** status `R`, the title is the new name, and the subtitle adds `· from <old path>`. Git only sees a rename once the new file is tracked (staged, `git mv`). A plain `mv` without `git add` shows as `D` for the old path plus an untracked `A` for the new one.
+- **Repo with no commits:** compare with git's empty tree, so every staged file is `A` with all its lines added, and untracked files show as usual. The "No changes" message says "matches an empty repo".
+- **Untracked files** show as `A`, with `· untracked` in the subtitle.
+- **Split, not a floating layer** (owner's call): the diff opens the same way as Files' **Open in editor**, in a split to the right, for consistency. The design first said a floating layer, and that worked too (`session.new_layer` with `bounds`).
+
+### Focus after the palette (M2 finding)
+
+The palette hands keyboard focus back to the pane it was opened from **after the action finishes**. So `focus = true` on `new_split`/`new_layer` and an explicit `session.focus_block` both lose: the new pane appears, but keys still go to the old one. The fix: the new pane's own command starts with `(sleep 0.3; rex focus "$REX_BLOCK" >/dev/null 2>&1) &`. A Rex terminal has `rex` on `PATH` and `REX_BLOCK` set, even for a non-interactive command. This applies to both the editor split and the diff split (`open_split` in `init.lua`).
+
+Owner-tested from keys: `ctrl+s>g` in this repo (`Changes · 1 file · +193 −0`, `init.lua · . · M +193`), the diff split takes focus and closes with `q`, and outside a repo it says so. `ctrl+s>f` → **Open in editor** also takes focus now. Renames, deletions, binary files, names with spaces and a repo with no commits were tested with a `rex do` script against scratch repos (`init.lua` returns `collect_changes` and `change_items` for that).
 
 ## Limits
 
@@ -62,7 +81,7 @@ Hidden files show by default. Past 2,000 entries, the list ends with an "N more 
 |---|---|---|
 | M0 ✅ | Spike | One action shows the focused pane's folder in `rex.ui.pick`; the install layout is settled |
 | M1 ✅ | Files | Drill down, go up, copy a name or path, open in editor or default app, from a key |
-| M2 | Changes | List with status and counts; diff opens in a floating layer and closes with `q` |
+| M2 ✅ | Changes | List with status and counts; diff opens in a split beside the pane and closes with `q` |
 | M3 | Release | README install steps tested on a clean Rex config |
 
 ## Install layout (settled in M0)

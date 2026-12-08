@@ -2,15 +2,22 @@
 
 File browser and git changes for [Rex](https://www.superlogical.com/rex/docs/what-is-rex), written in Rex's built-in Lua. Nothing to install beyond Rex.
 
-- **Files**: browse the focused pane's folder in Rex's command palette. Choose a file to insert its path into the pane, open it in your editor, or open it with its default app.
-- **Changes**: list the changed files in the focused pane's git repo with their status and line counts. Choose one to see its diff in a floating panel.
+- **Files** (`ctrl+s` `f`): browse the focused pane's folder in Rex's command palette. Choose a file to copy its name or path, open it in your editor in a split, or open it with its default app.
+- **Changes** (`ctrl+s` `g`): list the changed files in the focused pane's git repo with their status and line counts. Choose one to see its diff in a split; `q` closes it.
 
 > [!note]
-> Early work. Nothing is usable yet; see [docs/design.md](docs/design.md) for the plan.
+> Early work: local sessions on macOS only. See [docs/design.md](docs/design.md) for how it works and what's next.
 
 ## Install
 
-Planned: put the module beside your Rex `init.lua` (`~/.config/rex/`), then load it and bind keys:
+Clone the repo and link it into your Rex config folder as `rex-panels`:
+
+```sh
+git clone https://github.com/allank/rex-panels ~/Dev/rex-panels
+ln -s ~/Dev/rex-panels ~/.config/rex/rex-panels
+```
+
+Then load it and bind keys in `~/.config/rex/init.lua`:
 
 ```lua
 require("rex-panels")
