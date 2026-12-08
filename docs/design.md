@@ -16,15 +16,32 @@ Rex has no file panel or changes panel. Its built-in Filesystem block is the bac
 
 Command palette first: cheap, native-looking, and covers "what's here?" and "what changed?". A persistent pane drawn in Lua (a `rex do` script can read keys through `stty raw` on `/dev/tty`) comes later, only if the palette isn't enough.
 
-## Files: `rex_panels_files`
+## Files: `rex_panels_files` (built in M1)
 
-1. Read the focused pane's folder: `rex.block.call("com.superlogical.terminal", "pwd", { block_id = ctx.block_id })`, strip `file://<host>` and percent-decode.
+1. Find the focused pane's folder (see "Working folder and shells" below).
 2. List it: `rex.exec({ "ls", "-1Ap" }, { cwd = dir })`. Entries ending in `/` are folders.
-3. `rex.ui.pick`: `..` first, then folders (`icon = "folder"`), then files (`icon = "document"`). Title is the folder name; subtitle is the path relative to where browsing started.
+3. `rex.ui.pick`: `..` first (left out at `/`), then folders (`icon = "folder"`), then files (`icon = "document"`). Title is `<folder name> · <path>`, the path relative to where browsing started, or absolute outside it.
 4. Choosing a folder lists it; `..` goes up; Escape ends.
-5. Choosing a file opens a second pick: **Insert path** into the focused pane (terminal `write`), **Open in editor** in a split using `$EDITOR`, **Open with default app** (`rex open`, needs Remote Control).
+5. Choosing a file opens a second pick:
+   - **Copy file name**: the name alone, through `pbcopy`.
+   - **Copy file path**: the absolute path, through `pbcopy`.
+   - **Open in editor**: a split to the right of the pane, focused, in the file's folder. Runs `$VISUAL`, then `$EDITOR`, then the first of `nvim`, `vim`, `vi`. The command goes through the login shell's environment, so it gets the user's `PATH`.
+   - **Open with default app**: macOS `open <path>`.
+   - **Back to <folder>**: returns to the listing.
 
 Hidden files show by default. Past 2,000 entries, the list ends with an "N more not shown" item.
+
+**What choosing a file does by default (settled in M1):** it opens the second pick, with the first row highlighted, so Enter twice copies the file name. There's no single default action. The owner asked for copying over inserting: the first plan's **Insert path** (a paste into the pane) worked, but it was replaced by the two copy rows.
+
+### M1 findings
+
+- **Rex 1.0.1 is behind its docs.** `rex.client.perform` is `nil` in Lua (calling it raises "attempt to call a nil value"), and the terminal has no `input` method. Use `rex.call("client.perform", { client_id = ... })` and `block.event` instead. Check `rex api list` and `type(...)` before trusting a documented function.
+- **Opening a local file in its default app:** the app's `client.url.open` refuses `file://` links ("Rex opens a file link only from a terminal on another computer, by downloading the file"), and `client.perform` through `rex.call` is refused unless Remote Control is on. `rex.exec({ "open", path })` works without either, because the config runs on the Mac. For remote sessions this would need `rex open` run on the remote host instead (out of scope; see Limits).
+- **The app has no "copy this text" action**, so copying uses `pbcopy`. It's local-only, like the rest.
+- `session.new_split` requires `side` (`"after"` puts the new block right of or below the anchor).
+- Neither fish nor zsh sets `$EDITOR` for the owner, hence the `nvim`/`vim`/`vi` fallback.
+- `rex.ui.pick` returning `nil` (Escape) ends the browse. "N more not shown" shows the same folder again.
+- Owner-tested from `ctrl+s>f`: drill down and up, the file pick, Open in editor (nvim split), and Open with default app (opened `README.md` in Obsidian).
 
 ## Changes: `rex_panels_changes`
 
@@ -44,7 +61,7 @@ Hidden files show by default. Past 2,000 entries, the list ends with an "N more 
 | # | Milestone | Done when |
 |---|---|---|
 | M0 ✅ | Spike | One action shows the focused pane's folder in `rex.ui.pick`; the install layout is settled |
-| M1 | Files | Drill down, go up, insert a path, open in editor, from a key |
+| M1 ✅ | Files | Drill down, go up, copy a name or path, open in editor or default app, from a key |
 | M2 | Changes | List with status and counts; diff opens in a floating layer and closes with `q` |
 | M3 | Release | README install steps tested on a clean Rex config |
 
